@@ -43,17 +43,22 @@ app.use(helmet({
     }
   }
 }));
-app.use(cors({
+const normalizeOrigin = origin => origin.replace(/\/+$/, '');
+const corsOptions = {
   origin(origin,callback) {
-    if (!origin) return callback(null, true);
-    const normalizeOrigin = value => value.replace(/\/+$/, '');
-    const normalizedOrigin = normalizeOrigin(origin);
-    if (allowedOrigins.some(allowed => normalizeOrigin(allowed) === normalizedOrigin)) {
+    if (!origin || allowedOrigins.some(allowed => normalizeOrigin(allowed) === normalizeOrigin(origin))) {
       return callback(null, true);
     }
     return callback(new Error('Origin is not allowed by CORS'));
   }
-}));
+};
+app.use((req,res,next)=>{
+  const origin=req.get('origin');
+  const host=req.get('host');
+  const requestOrigin=host?`${req.protocol}://${host}`:'';
+  if(!origin||(requestOrigin&&normalizeOrigin(origin)===normalizeOrigin(requestOrigin)))return next();
+  cors(corsOptions)(req,res,next);
+});
 app.use(express.json({ limit:'2mb' }));
 app.get('/api/health',(_req,res)=>res.json({status:'ok'}));
 
