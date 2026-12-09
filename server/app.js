@@ -44,8 +44,22 @@ app.use(helmet({
   }
 }));
 app.use(cors({
-  origin(origin,callback) {
-    if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+  origin(origin,callback,req) {
+    if (!origin) return callback(null, true);
+    const normalizeOrigin = value => value.replace(/\/+$/, '');
+    const normalizedOrigin = normalizeOrigin(origin);
+    if (allowedOrigins.some(allowed => normalizeOrigin(allowed) === normalizedOrigin)) {
+      return callback(null, true);
+    }
+    const forwardedHost = req.get('x-forwarded-host') || req.get('host');
+    const forwardedProto = (req.get('x-forwarded-proto') || (req.secure ? 'https' : 'http'))
+      .split(',')[0].trim();
+    const sameOrigin = forwardedHost
+      ? `${forwardedProto}://${forwardedHost.split(',')[0].trim()}`
+      : '';
+    if (sameOrigin && normalizeOrigin(sameOrigin) === normalizedOrigin) {
+      return callback(null, true);
+    }
     return callback(new Error('Origin is not allowed by CORS'));
   }
 }));
