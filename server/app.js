@@ -53,7 +53,7 @@ app.use(express.json({ limit:'2mb' }));
 app.get('/api/health',(_req,res)=>res.json({status:'ok'}));
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const uploadDir = path.join(__dirname,'uploads');
+const uploadDir = process.env.UPLOADS_PATH ? path.resolve(process.env.UPLOADS_PATH) : path.join(__dirname,'uploads');
 fs.mkdirSync(uploadDir,{recursive:true});
 
 const storage = multer.diskStorage({
